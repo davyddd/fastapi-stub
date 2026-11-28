@@ -453,6 +453,39 @@ wheels = [
 ]
 
 [[package]]
+name = "dddramatiq"
+version = "0.0.2"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "dddesign" },
+    { name = "ddutils" },
+    { name = "dramatiq" },
+    { name = "prometheus-client" },
+    { name = "pydantic" },
+    { name = "sentry-sdk" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/36/e5/53fb36d67a0541c066d6b2b880ee1b6793be400ef56dd2bb54bd70e1d9cd/dddramatiq-0.0.2.tar.gz", hash = "sha256:f74f3d674747d2152ce297d7751e56702f2023096a5ea07d5602ca63e85346ac", size = 14782, upload-time = "2026-11-28T19:49:42.803Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/12/ff/7f0ff5c8cb451f11b01f1df994b88057f6024ea36dcbf94474122a728244/dddramatiq-0.0.2-py3-none-any.whl", hash = "sha256:ca52210208369809182f3069d2f3ea8ec3064f0078b3977a6924c70ac0c967a1", size = 18854, upload-time = "2026-11-28T19:49:41.679Z" },
+]
+
+[[package]]
+name = "ddfastapi"
+version = "0.0.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "dddesign" },
+    { name = "ddutils" },
+    { name = "fastapi" },
+    { name = "pydantic" },
+    { name = "sentry-sdk" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/1b/68/fc65fedadcd199982f44f5e96677be265fc3d6807d47e6551087edad7bb9/ddfastapi-0.0.1.tar.gz", hash = "sha256:e16382d5947816812a1236ae28a5787a98f3bb88cec8c012746e855f2853bdbe", size = 11755, upload-time = "2026-11-28T18:05:06.733Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/77/bf/c92f4b03ba71b44f94908ee983978e7da7f2741ad74e37886c9b2636fc26/ddfastapi-0.0.1-py3-none-any.whl", hash = "sha256:b0022e32e3dc9a5f49369557a709f80257ae47597c6b91c3abf732c326f61175", size = 16367, upload-time = "2026-11-28T18:05:05.634Z" },
+]
+
+[[package]]
 name = "ddkafka"
 version = "0.1.4"
 source = { registry = "https://pypi.org/simple" }
@@ -1145,6 +1178,8 @@ dependencies = [
     { name = "clickhouse-sqlalchemy" },
     { name = "ddaerospike" },
     { name = "dddesign" },
+    { name = "dddramatiq" },
+    { name = "ddfastapi" },
     { name = "ddkafka" },
     { name = "ddredis" },
     { name = "ddsql" },
@@ -1193,6 +1228,8 @@ requires-dist = [
     { name = "clickhouse-sqlalchemy", specifier = "==0.3.2" },
     { name = "ddaerospike", specifier = "==0.0.4" },
     { name = "dddesign", specifier = "==2.1.4" },
+    { name = "dddramatiq", specifier = "==0.0.2" },
+    { name = "ddfastapi", specifier = "==0.0.1" },
     { name = "ddkafka", specifier = "==0.1.4" },
     { name = "ddredis", specifier = "==0.3.1" },
     { name = "ddsql", specifier = "==0.4.2" },

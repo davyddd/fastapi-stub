@@ -27,7 +27,9 @@ source_modules = [
 # See docs/conventions/IMPORTS.md
 forbidden_modules = [
     "fastapi",
+    "ddfastapi",
     "dramatiq",
+    "dddramatiq",
     "apscheduler",
     "httpx",
     "sentry_sdk",

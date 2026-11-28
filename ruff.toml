@@ -99,7 +99,6 @@ section-order = [
     "framework",
     "ddlibs",
     "config",
-    "share",
     "common",
     "first-party",
     "local-folder"
@@ -107,11 +106,10 @@ section-order = [
 
 
 [lint.isort.sections]
-"share" = ["share"]
 "config" = ["config"]
 "common" = ["common"]
 "framework" = ["fastapi", "dramatiq", "apscheduler"]
-"ddlibs" = ["dddesign", "ddutils", "ddsql", "ddredis", "ddkafka", "ddaerospike", "ddsqlmodel"]
+"ddlibs" = ["dddesign", "ddutils", "ddsql", "ddredis", "ddkafka", "ddaerospike", "ddsqlmodel", "ddfastapi", "dddramatiq"]
 
 
 [lint.flake8-quotes]

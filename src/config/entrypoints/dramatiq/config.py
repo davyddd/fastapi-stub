@@ -13,16 +13,14 @@ from dramatiq.middleware import AgeLimit, AsyncIO, Callbacks, CurrentMessage, Pi
 from dramatiq.results import Results
 from dramatiq.results.backends.redis import RedisBackend
 
+from dddramatiq.actor_middlewares import LogPropertiesManagerMiddleware, SentryTagsMiddleware, TaskLoggingMiddleware
+from dddramatiq.facade import BaseDramatiqFacade
+from dddramatiq.middlewares import AsyncShutdown, HealthCheck, PrometheusMetrics
+
 from config.databases.redis import redis_dramatiq_broker_client, redis_dramatiq_result_client
 from config.databases.services.connections import close_connections
 from config.logging.log_properties import log_properties_registry
 from config.settings import settings
-
-from share.dramatiq.actor_middlewares import LogPropertiesManagerMiddleware, SentryTagsMiddleware, TaskLoggingMiddleware
-from share.dramatiq.facade import BaseDramatiqFacade
-from share.dramatiq.middleware.async_shutdown import AsyncShutdown
-from share.dramatiq.middleware.health_check import HealthCheck
-from share.dramatiq.middleware.prometheus import PrometheusMetrics
 
 result_backend = RedisBackend(client=redis_dramatiq_result_client)
 result_middleware = Results(

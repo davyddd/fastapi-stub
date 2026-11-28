@@ -44,17 +44,17 @@ HTTP Request
   +- LogProperties cleared
 ```
 
-**LogPropertiesManagerMiddleware** (`share.fastapi.middlewares`) — enters `log_properties_registry.scope(headers=...)` for the duration of an HTTP request: `LogProperties` are created on enter and removed on exit, also on errors.
+**LogPropertiesManagerMiddleware** (`ddfastapi.middlewares`) — enters `log_properties_registry.scope(headers=...)` for the duration of an HTTP request: `LogProperties` are created on enter and removed on exit, also on errors.
 - Pure ASGI middleware (not `BaseHTTPMiddleware`) — preserves `asyncio.current_task()` context
 - `log_properties_registry` is passed explicitly via constructor
 
-**RequestResponseLoggingMiddleware** (`share.fastapi.middlewares`) — logs incoming requests and outgoing responses.
+**RequestResponseLoggingMiddleware** (`ddfastapi.middlewares`) — logs incoming requests and outgoing responses.
 - `REQUEST` — method, URL, url_mask, body as `request_data` (for POST/PUT/PATCH)
 - `RESPONSE` — method, URL, url_mask, status_code, body as `response_data`
 - Skips OPTIONS requests
 - `request_data` / `response_data` are always objects (the ES field is `flattened`). Body content is logged only for JSON media types (`application/json`, `*+json`): a JSON object as-is, an array as `{"items": [...]}`, a scalar as `{"raw": ...}`. Any other body (HTML, form data, CSV, binary, malformed JSON) is logged as `{"content_type": "<media type>", "size": <bytes>}`
 - URL masking: `UrlMaskResolver` (trie-based) converts URLs to masks based on registered FastAPI routes (`/projects/abc-123/campaigns/def-456` -> `/projects/<project_id>/campaigns/<campaign_id>`)
-- Body size limited by `MAX_BODY_LOG_SIZE` (default 1 MB). Bodies exceeding the limit are logged as the same `{"content_type", "size"}` object
+- Body size limited by the `MAX_BODY_LOG_SIZE` setting (default 1 MB), passed to the middleware as `max_body_log_size`. Bodies exceeding the limit are logged as the same `{"content_type", "size"}` object; a response past the limit is not kept in memory, only measured
 
 **Example JSON log (REQUEST):**
 
@@ -62,7 +62,7 @@ HTTP Request
 {
   "levelname": "INFO",
   "message": "REQUEST POST /api/v1/projects/abc/campaigns/",
-  "name": "share.fastapi.middlewares.request_response_logging",
+  "name": "ddfastapi.middlewares.request_response_logging",
   "http_method": "POST",
   "url_path": "/api/v1/projects/abc/campaigns/",
   "url_mask": "/api/v1/projects/<project_id>/campaigns/",
@@ -81,7 +81,7 @@ HTTP Request
 {
   "levelname": "INFO",
   "message": "RESPONSE POST /api/v1/projects/abc/campaigns/",
-  "name": "share.fastapi.middlewares.request_response_logging",
+  "name": "ddfastapi.middlewares.request_response_logging",
   "http_method": "POST",
   "url_path": "/api/v1/projects/abc/campaigns/",
   "url_mask": "/api/v1/projects/<project_id>/campaigns/",
@@ -97,7 +97,7 @@ HTTP Request
 
 #### Dramatiq
 
-Task logging is implemented via actor middlewares (`share.dramatiq.actor_middlewares`) — classes extending `BaseActorMiddleware` with a `call_next` pattern. Configured in `BaseDramatiqFacade.actor_middlewares`.
+Task logging is implemented via actor middlewares (`dddramatiq.actor_middlewares`) — classes extending `BaseActorMiddleware` with a `call_next` pattern. Configured in `BaseDramatiqFacade.actor_middlewares`.
 
 ```
 Actor execution
@@ -117,9 +117,10 @@ Actor execution
 **LogPropertiesManagerMiddleware** — enters `log_properties_registry.scope()` for the duration of the actor run: `LogProperties` (request_id, duration) are created on enter and removed on exit. `log_properties_registry` is passed explicitly via constructor.
 
 **TaskLoggingMiddleware** — logs:
-- Task start with parameters (collections are excluded from the log)
-- Task completion with result
-- Errors (except `Retry`)
+- Task start with parameters, under the names of the actor's arguments (collections are excluded from the log)
+- Task completion with `result`; a result whose repr is longer than 1000 characters is logged by its type and size
+- A failure (except `Retry`) as a WARNING with `error`, the repr of the exception. The traceback is in dramatiq's own
+  ERROR record, which is the one Sentry gets
 
 **Example JSON log (Started):**
 
@@ -127,7 +128,7 @@ Actor execution
 {
   "levelname": "INFO",
   "message": "Started task campaign_generation_execute_task",
-  "name": "share.dramatiq.actor_middlewares.task_logging",
+  "name": "dddramatiq.actor_middlewares.task_logging",
   "generation_id": "gen-123",
   "project_id": "proj-456",
   "request_id": "b2c3d4e5f6a7",
@@ -141,7 +142,7 @@ Actor execution
 {
   "levelname": "INFO",
   "message": "Finished task campaign_generation_execute_task",
-  "name": "share.dramatiq.actor_middlewares.task_logging",
+  "name": "dddramatiq.actor_middlewares.task_logging",
   "generation_id": "gen-123",
   "project_id": "proj-456",
   "request_id": "b2c3d4e5f6a7",

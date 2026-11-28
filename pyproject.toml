@@ -29,6 +29,8 @@ dependencies = [
     "ddkafka==0.1.4",
     "ddaerospike==0.0.4",
     "ddsqlmodel==0.0.1",
+    "ddfastapi==0.0.1",
+    "dddramatiq==0.0.2",
     "aerospike-native==1.0.0",
     "aiokafka==0.15.0",
     "python-multipart==0.0.32",

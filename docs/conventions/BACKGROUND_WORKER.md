@@ -39,7 +39,7 @@ crontab, in UTC; the work itself runs on a worker.
 ```python
 import dramatiq
 
-from share.dramatiq.decorators.cron_decorator import cron
+from dddramatiq.decorators import cron
 
 
 @cron('0 6 * * *')  # every day at 06:00
@@ -59,11 +59,13 @@ it gets the task sweep on first use.
 Since `send_task` connects to Redis, it's recommended to call it from the Adapter layer. 
 However, calling directly from the Application layer is also acceptable.
 
-`send_task(task_name, delay=None, *args, **kwargs)`: `delay` is an `int` of milliseconds or a `timedelta`; the
-arguments go through a JSON round trip (UUIDs, datetimes and enums arrive as strings, the actor's type hints are
+`send_task(task_name, *args, delay=None, **kwargs)`: `delay` is keyword only, an `int` of milliseconds or a
+`timedelta`, and everything else goes to the task; the arguments go through a JSON round trip (UUIDs, datetimes and enums arrive as strings, the actor's type hints are
 not applied), so pass what the actor can rebuild. `run_task_sync(task_name, *args, **kwargs)` runs the actor in
-place with the same serialization, for scripts and tests. Actors are `async def`: `setup_tasks()` wraps every
-actor's function with the actor middlewares and `async_to_sync`.
+place with the same serialization; it needs the event loop thread of dramatiq's `AsyncIO`, so it works inside a
+worker. Actors are `async def`: `setup_tasks()` wraps every actor's function with the actor middlewares and
+`async_to_sync`, and refuses a sync actor by name. The facade and the middlewares come from
+[dddramatiq](https://github.com/davyddd/dddramatiq).
 
 **Example:**
 ```python

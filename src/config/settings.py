@@ -48,5 +48,8 @@ class Settings(BaseSettings):
 
     SENTRY_DSN: HttpUrl | None = None
 
+    # bytes of a request / response body the logging middleware records parsed; a larger one is logged by its size
+    MAX_BODY_LOG_SIZE: int = 1_048_576
+
 
 settings = Settings()  # type: ignore
