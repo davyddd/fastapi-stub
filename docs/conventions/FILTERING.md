@@ -9,7 +9,7 @@ a `QueryParams` at the route (see [PAGINATION.md](./PAGINATION.md)).
 
 | Component | Path | Purpose |
 |---|---|---|
-| `Lookup` / `FieldLookups` | `share.sqlmodel.lookups` | Declared lookups for filter fields (`EXACT`, `IN`, `ISNULL`, `LT`) |
+| `Lookup` / `FieldLookups` | `share.sqlmodel.lookups` | Declared lookups for filter fields (`EXACT`, `IN`, `ISNULL`, `LT`, `NE`) |
 | `SearchType` | `share.sqlmodel.lookups` | Search type enum (`ILIKE`, `EXACT`) |
 | `FilterParams` | `share.sqlmodel.filter_params` | Query contract of a model: filters, ordering, search, range |
 | `UpdateParams` | `share.sqlmodel.update_params` | Contract of columns a repository allows to update |
@@ -51,6 +51,7 @@ CampaignFilterParams = FilterParams.build(
 | `state: Annotated[State \| None, FieldLookups(Lookup.IN)]` | `state__in: list[State] \| None` | `state IN (...)` |
 | `email: Annotated[str \| None, FieldLookups(Lookup.ISNULL)]` | `email__isnull: bool \| None` | `email IS [NOT] NULL` |
 | `purchased_at: Annotated[datetime \| None, FieldLookups(Lookup.LT)]` | `purchased_at__lt: datetime \| None` | `purchased_at < ...` |
+| `segment_id: Annotated[SegmentId \| None, FieldLookups(Lookup.NE)]` | `segment_id__ne: SegmentId \| None` | `segment_id IS DISTINCT FROM ...` (a row with NULL counts as different) |
 | `file_type: FileType \| None` (no marker) | `file_type: FileType \| None` | `file_type = ...` |
 
 A field with the marker gets only the listed lookups — add `Lookup.EXACT` explicitly to
@@ -91,7 +92,12 @@ and a base statement and get domain-ready results back:
   raw rows otherwise. Every list is keyset-capable — see below.
 - `count()` — the number of matching rows (filters + search)
 - `update_by_filters(update_params)` — SET from `UpdateParams`, WHERE from the filter
-  fields of `params`; expects an Update `base_statement`
+  fields of `params`; expects an Update `base_statement`. Returns `(rows updated, cursor)`.
+  With `params.limit` it updates one batch: the `limit` rows `select()` would page first (keyset
+  order, strictly after `params.cursor`), locked with `SKIP LOCKED`; the cursor returned is that
+  page's `next_cursor`. A mass update loops with it, each batch in its own transaction, until no
+  rows come back. Without a limit everything matching is updated in one statement and the
+  cursor is None.
 
 ```python
 class CampaignRepository(Repository):
@@ -116,7 +122,8 @@ class CampaignRepository(Repository):
 ### Keyset paging inside `select()`
 
 There is nothing extra to declare: the cursor's composite key is always **the effective
-ordering plus the model's primary key** as a unique tiebreaker. The opaque `cursor`
+ordering plus the model's primary key** as a unique tiebreaker, running in the ordering's
+direction so the anchor predicate is one row-value comparison the index can serve. The opaque `cursor`
 value (a query field on `FilterParams`) carries the boundary-row key and the paging
 direction; `prev` cursors scan in reverse and are flipped back to display order.
 

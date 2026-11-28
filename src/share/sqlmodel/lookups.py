@@ -8,6 +8,7 @@ class Lookup(StrEnum):
     IN = 'in'
     ISNULL = 'isnull'
     LT = 'lt'
+    NE = 'ne'
 
 
 class SearchType(StrEnum):

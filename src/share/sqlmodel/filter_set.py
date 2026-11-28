@@ -7,7 +7,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import false, inspect as sqlalchemy_inspect
-from sqlmodel import SQLModel, and_, func, or_
+from sqlmodel import SQLModel, func, or_, select, tuple_
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from ddutils.datetime_helpers import utc_now
@@ -26,6 +26,9 @@ def _build_lookup_condition(column: Any, lookup: Lookup, value: Any) -> Any:
         return column.in_(value)
     if lookup is Lookup.LT:
         return column < value
+    if lookup is Lookup.NE:
+        # A row with no value is different too, as in Python: a plain `<>` would drop it.
+        return column.is_distinct_from(value)
     if isinstance(value, list):
         raise ValueError("List values are only allowed with the 'in' lookup")
     return column == value
@@ -90,7 +93,9 @@ class FilterSet(BaseModel):
 
     def _keyset_key(self) -> tuple[str, ...]:
         """The cursor's composite key: the effective ordering plus the model's primary
-        key as a unique tiebreaker (appended unless the ordering already ends on it)."""
+        key as a unique tiebreaker (appended unless the ordering already ends on it). The
+        tiebreaker runs in the ordering's direction, so the whole key scans one way and the
+        anchor predicate is a single row-value comparison."""
         ordering = self.params.ordering or type(self.params).default_ordering
         ordering_fields = type(self.params).ordering_fields
         if ordering and ordering_fields and ordering.lstrip('-') not in ordering_fields:
@@ -101,7 +106,7 @@ class FilterSet(BaseModel):
             raise ValueError(f'Keyset paging requires a single-column primary key on {self.model.__name__}')
         pk = primary_key[0].name
         if pk not in {k.lstrip('-') for k in key}:
-            key.append(pk)
+            key.append(f'-{pk}' if ordering and ordering.startswith('-') else pk)
         return tuple(key)
 
     def _key_fingerprint(self) -> str:
@@ -136,26 +141,33 @@ class FilterSet(BaseModel):
         tokens, direction = decode_cursor(self.params.cursor, self._key_fingerprint(), len(key))
         return tokens, direction == 'prev'
 
+    def _scan(self, backwards: bool) -> tuple[list[Any], bool]:
+        """The keyset columns and whether the scan runs descending. Every key runs the same
+        way (see `_keyset_key`); a prev-cursor scans in reverse, and `select` flips the rows
+        back."""
+        key = self._keyset_key()
+        columns = [self._resolve_column(field.lstrip('-')) for field in key]
+        return columns, key[0].startswith('-') != backwards
+
     def _apply_keyset(self, statement: Any, anchor: list[str] | None, backwards: bool) -> Any:
-        # A prev-cursor scans in reverse: every direction flips, and the predicate walks
-        # strictly "before" the anchor; `select` flips the rows back.
-        order_by = []
-        seen_after_anchor = []
-        equal_so_far: list[Any] = []
-        for position, key in enumerate(self._keyset_key()):
-            scan_descending = key.startswith('-') != backwards
-            column = self._resolve_column(key.lstrip('-'))
-            order_by.append(column.desc() if scan_descending else column.asc())
-            if anchor is not None:
-                value = self._token_to_value(column, anchor[position])
-                strictly_after = column < value if scan_descending else column > value
-                seen_after_anchor.append(and_(*equal_so_far, strictly_after) if equal_so_far else strictly_after)
-                equal_so_far.append(column == value)
+        columns, descending = self._scan(backwards)
         if anchor is not None:
-            # Lexicographic "strictly after the anchor" in scan order: differs on the
-            # first key, or ties on it and differs on the second, and so on.
-            statement = statement.where(or_(*seen_after_anchor))
-        return statement.order_by(*order_by)
+            # Strictly "after" the anchor in scan order, as one row-value comparison: Postgres
+            # turns it into a range condition on the index of the first key, so a page starts
+            # where the last one ended instead of filtering its way there from the beginning
+            # of the range.
+            values = [self._token_to_value(column, token) for column, token in zip(columns, anchor, strict=True)]
+            row = tuple_(*columns)
+            statement = statement.where(row < tuple_(*values) if descending else row > tuple_(*values))
+        return statement.order_by(*(column.desc() if descending else column.asc() for column in columns))
+
+    def _last_in_scan_order(self, rows: Sequence[Any], backwards: bool) -> Any:
+        """The row a scan would have reached last; rows come back from RETURNING in no
+        promised order, so the keyset decides."""
+        _, descending = self._scan(backwards)
+        fields = [key.lstrip('-') for key in self._keyset_key()]
+        pick = min if descending else max
+        return pick(rows, key=lambda row: tuple(self._boundary_value(row, field) for field in fields))
 
     def _boundary_tokens(self, row: Any) -> list[str]:
         tokens = []
@@ -223,12 +235,48 @@ class FilterSet(BaseModel):
         result = await self.session.execute(statement)
         return result.scalar() or 0
 
-    async def update_by_filters(self, update_params: UpdateParams) -> None:
+    async def update_by_filters(self, update_params: UpdateParams) -> tuple[int, str | None]:
         """UPDATE from an Update base_statement: SET from the `UpdateParams` contract,
-        WHERE from the filter fields of `params` (same logic as `select`)."""
+        WHERE from the filter fields of `params` (same logic as `select`). Returns the rows
+        updated and a cursor.
+
+        With `params.limit` the update is one batch: the `limit` rows that `select` would page
+        first — in the keyset order, strictly after `params.cursor` — locked with SKIP LOCKED
+        and updated in place. The cursor returned is the one `select` would call `next_cursor`:
+        it points past the last row updated, so the caller loops with it, each batch in a
+        transaction of its own, until the update reports no rows. That is how a mass update
+        runs without holding one transaction over the whole table. A prev-cursor is refused.
+
+        Without `params.limit` everything matching is updated in one statement and the cursor
+        is None.
+        """
         values = update_params.values
         if not values:
             raise ValueError('At least one update value must be provided')
         if issubclass(self.model, UpdatedDateMixin):
             values.setdefault('updated_at', utc_now())
-        await self.session.execute(self._apply_filters(self.base_statement.values(**values)))
+
+        if self.params.limit is None:
+            result = await self.session.execute(self._apply_filters(self.base_statement.values(**values)))
+            return result.rowcount, None  # ty:ignore[unresolved-attribute]
+
+        anchor, backwards = self._decoded_cursor()
+        if backwards:
+            raise ValueError('A limited update walks forward only')
+        primary_key = sqlalchemy_inspect(self.model).primary_key[0]
+        pk = getattr(self.model, primary_key.name)
+        key_columns, _ = self._scan(backwards)
+
+        batch = (
+            self._apply_keyset(self._apply_filters(select(*key_columns)), anchor, backwards)
+            .limit(self.params.limit)
+            .with_for_update(skip_locked=True)
+            .cte('batch')
+        )
+        statement = self.base_statement.where(pk == batch.c[primary_key.name]).values(**values).returning(*key_columns)
+
+        rows = (await self.session.execute(statement)).all()
+        if not rows:
+            return 0, None
+        last = self._last_in_scan_order(rows, backwards)
+        return len(rows), encode_cursor(self._key_fingerprint(), self._boundary_tokens(last), 'next')
