@@ -4,6 +4,7 @@ import code
 import multiprocessing
 import os
 import re
+import signal
 
 import typer
 import uvicorn
@@ -83,6 +84,10 @@ def runworker(
 @cli.command()
 def runscheduler():
     from config.entrypoints.apscheduler import scheduler
+
+    # SIGTERM is how a container is stopped, and Python handles only SIGINT by default: hand it the same way,
+    # as a KeyboardInterrupt, so the scheduler shuts down instead of being killed after the grace period.
+    signal.signal(signal.SIGTERM, signal.default_int_handler)
 
     try:
         scheduler.start()
