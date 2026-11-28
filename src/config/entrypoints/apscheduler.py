@@ -1,7 +1,7 @@
 from apscheduler.schedulers.blocking import BlockingScheduler
 from apscheduler.triggers.cron import CronTrigger
 
-from config.entrypoints.dramatiq import dramatiq_facade_impl
+from config.entrypoints.dramatiq.startup import dramatiq_facade_impl
 from config.logging.configure import configure_logging_handlers
 
 scheduler = BlockingScheduler()

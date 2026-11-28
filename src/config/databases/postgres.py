@@ -1,7 +1,7 @@
 import asyncio
 from typing import Any
 
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import AsyncAdaptedQueuePool
 from sqlmodel.ext.asyncio.session import AsyncSession
 
@@ -41,8 +41,8 @@ class PostgresConnectionAlias(str, BaseEnum):
         return str(urls[self])
 
 
-def _build_session_registry(alias: PostgresConnectionAlias) -> ScopedRegistry[AsyncSession]:
-    engine = create_async_engine(
+def _build_engine(alias: PostgresConnectionAlias) -> AsyncEngine:
+    return create_async_engine(
         alias.url,
         poolclass=AsyncAdaptedQueuePool,
         pool_size=POOL_SIZE,
@@ -50,6 +50,9 @@ def _build_session_registry(alias: PostgresConnectionAlias) -> ScopedRegistry[As
         pool_recycle=POOL_RECYCLE,
         connect_args={'prepare_threshold': None},
     )
+
+
+def _build_session_registry(engine: AsyncEngine) -> ScopedRegistry[AsyncSession]:
     session_maker = async_sessionmaker(bind=engine, class_=AsyncSession, autocommit=False, autoflush=False, autobegin=False)
     # One session per task: a session drives one connection and one transaction, neither of which can
     # be shared by concurrent tasks. A gather/TaskGroup child therefore gets its own session and does
@@ -59,9 +62,13 @@ def _build_session_registry(alias: PostgresConnectionAlias) -> ScopedRegistry[As
     )
 
 
-# Each alias has its own pool, so the Odyssey budget above is per alias
+# Each alias has its own engine and pool, so the Odyssey budget above is per alias
+postgres_engines: dict[PostgresConnectionAlias, AsyncEngine] = {
+    alias: _build_engine(alias) for alias in PostgresConnectionAlias
+}
+
 postgres_session_registries: dict[PostgresConnectionAlias, ScopedRegistry[AsyncSession]] = {
-    alias: _build_session_registry(alias) for alias in PostgresConnectionAlias
+    alias: _build_session_registry(engine) for alias, engine in postgres_engines.items()
 }
 
 

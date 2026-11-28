@@ -61,7 +61,16 @@ def runserver(host: str = '0.0.0.0', port: int = 8000) -> None:
 def runworker(
     processes: int = CPU_COUNT, threads: int = CPU_COUNT, queues: list[str] | None = None, watch: bool = False
 ) -> None:
-    args = ['dramatiq', 'config.entrypoints.dramatiq', '--path', '.', '--processes', str(processes), '--threads', str(threads)]
+    args = [
+        'dramatiq',
+        'config.entrypoints.dramatiq.startup',
+        '--path',
+        '.',
+        '--processes',
+        str(processes),
+        '--threads',
+        str(threads),
+    ]
 
     if queues:
         args.extend(['--queues', *queues])

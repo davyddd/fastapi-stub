@@ -1,3 +1,4 @@
+from pathlib import Path
 from typing import Any
 
 from sqlalchemy import text
@@ -9,6 +10,10 @@ from ddsql.sqlbase import SQLBase
 
 from config.databases.clickhouse import clickhouse_client_factory
 from config.databases.postgres import postgres_session_factory
+from config.settings import settings
+
+# Root of the file-based SQL templates: `Query(model=..., path=SQL_TEMPLATES_DIR / '<context>' / '<name>.sql')`
+SQL_TEMPLATES_DIR = Path(settings.ROOT_DIR) / 'templates' / 'sql'
 
 
 class PostgresAdapter(Adapter):

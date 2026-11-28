@@ -4,7 +4,7 @@ Structured JSON logging with request-scoped context, automatic log enrichment, a
 
 ### Handlers
 
-The project has two logging handlers. Both are initialized via `configure_logging_handlers()` once per process, on import of `config.entrypoints.dramatiq`, which every entrypoint (`fastapi.py`, `apscheduler.py`, the dramatiq CLI) imports. In `DEBUG=True` mode, handlers are not initialized.
+The project has two logging handlers. Both are initialized via `configure_logging_handlers()` once per process, on import of `config.entrypoints.dramatiq.startup`, which every entrypoint (`fastapi.py`, `apscheduler.py`, the dramatiq CLI) imports. In `DEBUG=True` mode, handlers are not initialized.
 
 #### stdout (`config.logging.handlers.stdout`)
 

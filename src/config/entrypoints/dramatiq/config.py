@@ -1,14 +1,20 @@
+"""The dramatiq broker and the task facade, declared only.
+
+Importing this costs nothing but the config: no task module is imported here, so an application
+may import the facade to send a task without pulling every other context in behind it (the task
+sweep imports every application, which is how an import cycle used to start). `startup.py` next
+to this is what a process runs on start; a process that sends a task without having run it gets
+the sweep on first use, see `BaseDramatiqFacade.broker`.
+"""
+
 import dramatiq
 from dramatiq.brokers.redis import RedisBroker
 from dramatiq.middleware import AgeLimit, AsyncIO, Callbacks, CurrentMessage, Pipelines, Retries, TimeLimit
 from dramatiq.results import Results
 from dramatiq.results.backends.redis import RedisBackend
 
-from config.databases.aerospike import aerospike_client_factory
-from config.databases.clickhouse import clickhouse_client_factory
-from config.databases.kafka import kafka_producer_factory
-from config.databases.redis import redis_client_factory, redis_dramatiq_broker_client, redis_dramatiq_result_client
-from config.logging.configure import configure_logging_handlers
+from config.databases.redis import redis_dramatiq_broker_client, redis_dramatiq_result_client
+from config.databases.services.connections import close_connections
 from config.logging.log_properties import log_properties_registry
 from config.settings import settings
 
@@ -38,12 +44,7 @@ broker = RedisBroker(
         PrometheusMetrics(),
         HealthCheck(),
         result_middleware,
-        AsyncShutdown(
-            kafka_producer_factory.close,
-            redis_client_factory.close,
-            aerospike_client_factory.close,
-            clickhouse_client_factory.close,
-        ),
+        AsyncShutdown(close_connections),
     ],
 )
 
@@ -61,6 +62,3 @@ class DramatiqFacade(BaseDramatiqFacade):
 
 
 dramatiq_facade_impl = DramatiqFacade()
-dramatiq_facade_impl.setup_tasks()
-
-configure_logging_handlers()

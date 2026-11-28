@@ -50,7 +50,7 @@ class BaseDramatiqFacade(ABC):
             Applied in order (first middleware is outermost).
 
     Example:
-        # config/entrypoints/dramatiq.py
+        # config/entrypoints/dramatiq/config.py - declared only, so importing it pulls no task module in
         from share.dramatiq.facade import BaseDramatiqFacade
         from config.settings import settings
 
@@ -60,10 +60,13 @@ class BaseDramatiqFacade(ABC):
             actor_middlewares = (MyMiddleware(),)
 
         dramatiq_facade_impl = DramatiqFacade()
+
+        # config/entrypoints/dramatiq/startup.py - what a process runs on start
+        from config.entrypoints.dramatiq.config import dramatiq_facade_impl
         dramatiq_facade_impl.setup_tasks()
 
         # Usage in other modules
-        from config.entrypoints.dramatiq import dramatiq_facade_impl
+        from config.entrypoints.dramatiq.config import dramatiq_facade_impl
 
         dramatiq_facade_impl.send_task(task_name='my_task', arg1='value')
     """
@@ -200,7 +203,9 @@ class BaseDramatiqFacade(ABC):
 
     @property
     def broker(self) -> Broker:
+        # A process that never ran `setup_tasks()` (a script, a test) gets the task sweep on
+        # first use rather than an error: the actors have to be registered to be sent to.
         if not self._is_setup:
-            raise RuntimeError('Tasks have not been set up. Call setup_tasks() first.')
+            self.setup_tasks()
 
         return get_broker()

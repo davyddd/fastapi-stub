@@ -42,10 +42,10 @@ result = await SQL(query).with_params(...).postgres.using(PostgresConnectionAlia
 Instead of inline `text`, pass `path` (a `Path`) to a file-based template. The file is checked when the `Query`
 is created, so a wrong path fails on import. `{% include %}` inside the template resolves relative to the file.
 
-```python
-from pathlib import Path
+The templates live under `src/templates/sql`, a directory per context; `SQL_TEMPLATES_DIR` is that root.
 
-SQL_TEMPLATES_DIR = Path(__file__).parent / 'templates' / 'sql'
+```python
+from config.databases.services.sql import SQL_TEMPLATES_DIR
 
 query = Query(
     model=User,

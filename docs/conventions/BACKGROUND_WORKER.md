@@ -50,7 +50,12 @@ async def mailing_collect_dmarc_reports_periodic_task():
 
 ### Facade
 
-Use `dramatiq_facade_impl` to send tasks. 
+The dramatiq entrypoint is a package, like pytest's: `config/entrypoints/dramatiq/config.py` declares the
+broker and `dramatiq_facade_impl` and nothing more, so importing it pulls no task module in - that is what
+an application imports to send a task. `config/entrypoints/dramatiq/startup.py` is what a process runs on start,
+the worker CLI loads it and the other entrypoints import it first: it imports every
+task module, prepares the actors and sets the logging up. A process that sends a task without having run
+it gets the task sweep on first use.
 Since `send_task` connects to Redis, it's recommended to call it from the Adapter layer. 
 However, calling directly from the Application layer is also acceptable.
 
@@ -64,7 +69,7 @@ actor's function with the actor middlewares and `async_to_sync`.
 ```python
 from datetime import timedelta
 
-from config.entrypoints.dramatiq import dramatiq_facade_impl
+from config.entrypoints.dramatiq.config import dramatiq_facade_impl
 
 
 dramatiq_facade_impl.send_task(
