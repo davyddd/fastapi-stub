@@ -2,8 +2,10 @@ import re
 from collections.abc import Sequence
 from typing import Any
 
-from starlette.routing import BaseRoute, Route
+from starlette.routing import BaseRoute
 from starlette.types import ASGIApp
+
+from fastapi.routing import iter_route_contexts
 
 
 class _TrieNode:
@@ -17,12 +19,13 @@ class _TrieNode:
 
 class UrlMaskResolver:
     def __init__(self, app: ASGIApp):
-        routes = self._find_routes(app)
         self._root = _TrieNode()
-        for route in routes:
-            if isinstance(route, Route):
-                url_mask = re.sub(r'\{(\w+)\}', r'<\1>', route.path)
-                self._insert(route.path, url_mask)
+        # FastAPI 0.137+ keeps included routers nested in `routes`; the contexts carry the full path
+        for route_context in iter_route_contexts(self._find_routes(app)):
+            if route_context.path is None:
+                continue
+            url_mask = re.sub(r'\{(\w+)\}', r'<\1>', route_context.path)
+            self._insert(route_context.path, url_mask)
 
     def _insert(self, path: str, url_mask: str) -> None:
         node = self._root

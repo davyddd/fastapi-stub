@@ -19,7 +19,7 @@ exclude = [
 
 
 line-length = 128
-target-version = "py314"
+target-version = "py315"
 
 [lint]
 preview = true
@@ -85,6 +85,8 @@ skip-magic-trailing-comma = false
 [lint.extend-per-file-ignores]
 "__init__.py" = ["F401"]
 "manage.py" = ["INP001"]
+# A pytest fixture is used by being in the signature, whether or not the body reads it.
+"src/**/tests/**/*.py" = ["ARG001"]
 
 
 [lint.isort]
