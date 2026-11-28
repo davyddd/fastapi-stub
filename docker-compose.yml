@@ -8,6 +8,9 @@ x-server-template: &server-template
             DEVELOP_DEPENDENCIES: $DEVELOP_DEPENDENCIES
     environment:
         PYTHONBREAKPOINT: ipdb.set_trace
+    # Time to finish what is in flight after SIGTERM before the container is killed: the requests of the server,
+    # the tasks of the worker. The counterpart of `terminationGracePeriodSeconds` in Kubernetes.
+    stop_grace_period: 30s
     volumes:
         - .:/app
     depends_on:
