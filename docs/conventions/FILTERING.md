@@ -1,6 +1,6 @@
 ## Filtering & filtered updates
 
-Data-access query contracts. Each model declares **once, in its repository module**, what
+Data-access query contracts, from [ddsqlmodel](https://github.com/davyddd/ddsqlmodel) (`ddsqlmodel.filters`). Each model declares **once, in its repository module**, what
 can be asked of it: filterable fields (with lookups), ordering fields, searchable fields,
 range. This layer knows nothing about HTTP — list endpoints wrap the same contract into
 a `QueryParams` at the route (see [PAGINATION.md](./PAGINATION.md)).
@@ -9,11 +9,11 @@ a `QueryParams` at the route (see [PAGINATION.md](./PAGINATION.md)).
 
 | Component | Path | Purpose |
 |---|---|---|
-| `Lookup` / `FieldLookups` | `share.sqlmodel.lookups` | Declared lookups for filter fields (`EXACT`, `IN`, `ISNULL`, `LT`, `NE`) |
-| `SearchType` | `share.sqlmodel.lookups` | Search type enum (`ILIKE`, `EXACT`) |
-| `FilterParams` | `share.sqlmodel.filter_params` | Query contract of a model: filters, ordering, search, range |
-| `UpdateParams` | `share.sqlmodel.update_params` | Contract of columns a repository allows to update |
-| `FilterSet` | `share.sqlmodel.filter_set` | Executes the contracts: paged SELECT, COUNT, filtered UPDATE |
+| `Lookup` / `FieldLookups` | `ddsqlmodel.filters.lookups` | Declared lookups for filter fields (see the table below) |
+| `SearchType` | `ddsqlmodel.filters.lookups` | Search type enum (`ILIKE`, `EXACT`) |
+| `FilterParams` | `ddsqlmodel.filters.filter_params` | Query contract of a model: filters, ordering, search, range |
+| `UpdateParams` | `ddsqlmodel.filters.update_params` | Contract of columns a repository allows to update |
+| `FilterSet` | `ddsqlmodel.filters.filter_set` | Executes the contracts: paged SELECT, COUNT, filtered UPDATE |
 
 ### Declaring the contract
 
@@ -28,8 +28,8 @@ from typing import Annotated
 
 from dddesign.structure.domains.dto import DataTransferObject
 
-from share.sqlmodel.filter_params import FilterParams
-from share.sqlmodel.lookups import FieldLookups, Lookup, SearchType
+from ddsqlmodel.filters.filter_params import FilterParams
+from ddsqlmodel.filters.lookups import FieldLookups, Lookup, SearchType
 
 
 class CampaignFilters(DataTransferObject):
@@ -46,22 +46,30 @@ CampaignFilterParams = FilterParams.build(
 )
 ```
 
-| Declaration | Generated field | SQL |
+| Lookup | Generated field | SQL |
 |---|---|---|
-| `state: Annotated[State \| None, FieldLookups(Lookup.IN)]` | `state__in: list[State] \| None` | `state IN (...)` |
-| `email: Annotated[str \| None, FieldLookups(Lookup.ISNULL)]` | `email__isnull: bool \| None` | `email IS [NOT] NULL` |
-| `purchased_at: Annotated[datetime \| None, FieldLookups(Lookup.LT)]` | `purchased_at__lt: datetime \| None` | `purchased_at < ...` |
-| `segment_id: Annotated[SegmentId \| None, FieldLookups(Lookup.NE)]` | `segment_id__ne: SegmentId \| None` | `segment_id IS DISTINCT FROM ...` (a row with NULL counts as different) |
-| `file_type: FileType \| None` (no marker) | `file_type: FileType \| None` | `file_type = ...` |
+| `EXACT` (no marker) | `file_type: FileType \| None` | `file_type = ...` |
+| `IEXACT` | `email__iexact: str \| None` | `lower(email) = lower(...)` |
+| `NE` | `segment_id__ne: SegmentId \| None` | `segment_id IS DISTINCT FROM ...` |
+| `IN` | `state__in: list[State] \| None` | `state IN (...)` |
+| `NOT_IN` | `state__not_in: list[State] \| None` | `state IS NULL OR state NOT IN (...)` |
+| `ISNULL` | `email__isnull: bool \| None` | `email IS NULL` for `True`, `IS NOT NULL` for `False` |
+| `LT`, `LTE`, `GT`, `GTE` | `purchased_at__lt: datetime \| None`, ... | `purchased_at < ...`, `<=`, `>`, `>=` |
+| `CONTAINS`, `STARTSWITH`, `ENDSWITH` | `name__contains: str \| None`, ... | `name LIKE '%...%'`, `'...%'`, `'%...'` |
+| `ICONTAINS`, `ISTARTSWITH`, `IENDSWITH` | `name__icontains: str \| None`, ... | the same with `ILIKE` |
 
 A field with the marker gets only the listed lookups — add `Lookup.EXACT` explicitly to
-keep the bare field. List values are accepted only through an `IN` lookup: a bare field
-receiving a list raises.
+keep the bare field. `NE` and `NOT_IN` count a row with `NULL` as different. The substring
+lookups match the value literally: `%` and `_` in it are not wildcards. List values are
+accepted only through `IN` and `NOT_IN`: a bare field receiving a list raises.
 
 Every `FilterParams` instance also carries the query fields `ordering` (defaults to
 `default_ordering`, validated against `ordering_fields`), `search`, `limit`, `page` and
 `cursor`; `offset` and `page_size` are derived properties. `values` returns the
 non-empty **filter** fields only.
+
+An instance is changed in place, and what is assigned is validated: a paging loop keeps one
+object and moves its cursor (`params.cursor = next_cursor`), no `model_copy` needed.
 
 Internal callers (adapters, applications) construct the contract directly — no HTTP
 artifacts involved:
@@ -95,8 +103,8 @@ and a base statement and get domain-ready results back:
   fields of `params`; expects an Update `base_statement`. Returns `(rows updated, cursor)`.
   With `params.limit` it updates one batch: the `limit` rows `select()` would page first (keyset
   order, strictly after `params.cursor`), locked with `SKIP LOCKED`; the cursor returned is that
-  page's `next_cursor`. A mass update loops with it, each batch in its own transaction, until no
-  rows come back. Without a limit everything matching is updated in one statement and the
+  page's `next_cursor`. The batch is picked under the WHERE of the base statement too. A mass
+  update loops with it, each batch in its own transaction, until no rows come back. Without a limit everything matching is updated in one statement and the
   cursor is None.
 
 ```python
@@ -145,8 +153,9 @@ ProfileListFilterParams = FilterParams.build(
 )
 ```
 
-`SearchType.EXACT` coerces the search term into the column type (e.g. UUID); an
-uncastable term skips that column instead of erroring.
+`SearchType.ILIKE` is a case-insensitive substring, matched literally. `SearchType.EXACT`
+coerces the search term into the column type (e.g. UUID); an uncastable term skips that
+column instead of erroring.
 
 ### Filtered UPDATE
 

@@ -2,7 +2,7 @@
 
 ### Models
 
-ORM models inherit from `BaseSQLModel` (located in `share/sqlmodel/models/base.py`).
+ORM models inherit from `BaseSQLModel` of [ddsqlmodel](https://github.com/davyddd/ddsqlmodel) (`ddsqlmodel.models.base`).
 This base class configures naming conventions for constraints
 and auto-generates table names from class names using snake_case conversion.
 
@@ -11,13 +11,13 @@ PK field must follow the pattern `{entity}_id` (e.g., `profile_id`, `order_id`) 
 For timestamp fields use `DatesMixin` (adds both `created_at` and `updated_at`),
 or individual mixins `CreatedDateMixin` / `UpdatedDateMixin` if only one field is needed.
 
-Project-wide column type helpers live under `share.sqlmodel.models.types.*` — one file per type.
+The column type helpers live under `ddsqlmodel.models.types.*` — one module per type.
 
 **DateTime columns must use `DATETIME_TZ`** (`TIMESTAMP WITH TIME ZONE` in PostgreSQL).
-Import `DATETIME_TZ` from `share.sqlmodel.models.types.datetime` and pass it via `Field(sa_type=DATETIME_TZ)`.
+Import `DATETIME_TZ` from `ddsqlmodel.models.types.datetime` and pass it via `Field(sa_type=DATETIME_TZ)`.
 This ensures all timestamps are stored with timezone information.
 
-**JSONB columns must use the `JSONB` helper** from `share.sqlmodel.models.types.json`,
+**JSONB columns must use the `JSONB` helper** from `ddsqlmodel.models.types.json`,
 not the raw `sqlalchemy.dialects.postgresql.JSONB`.
 The shared instance is configured with `none_as_null=True`, so Python `None` is persisted as SQL `NULL`,
 not as the JSON literal `null` (`'null'::jsonb`).
@@ -28,7 +28,7 @@ Always pass `nullable=True`/`nullable=False` explicitly on JSONB columns to mirr
 the same pattern used for `DATETIME_TZ`.
 
 ```python
-from share.sqlmodel.models.types.json import JSONB
+from ddsqlmodel.models.types.json import JSONB
 
 class CampaignModel(BaseSQLModel[Campaign], DatesMixin, table=True):
     sequence_plan: dict | None = Field(default=None, sa_type=JSONB, nullable=True)  # type: ignore[arg-type]
@@ -59,9 +59,9 @@ from uuid import UUID
 
 from sqlmodel import Field
 
-from share.sqlmodel.models.base import BaseSQLModel
-from share.sqlmodel.models.mixins.dates import DatesMixin
-from share.sqlmodel.models.types.datetime import DATETIME_TZ
+from ddsqlmodel.models.base import BaseSQLModel
+from ddsqlmodel.models.mixins.dates import DatesMixin
+from ddsqlmodel.models.types.datetime import DATETIME_TZ
 
 from app.profile_context.domains.entities.profile import Profile
 

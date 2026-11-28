@@ -249,6 +249,7 @@ Application:
 - [ddredis](https://github.com/davyddd/ddredis) — Redis cache, distributed lock and a feature flag storage
 - [ddkafka](https://github.com/davyddd/ddkafka) — Kafka producer, batch consumer and lock-guarded consumer maker, `KafkaDsn` settings field, an in-memory producer for tests
 - [ddaerospike](https://github.com/davyddd/ddaerospike) — Aerospike typed records, model-bound filters, a manager per set and the feature flag storage in use
+- [ddsqlmodel](https://github.com/davyddd/ddsqlmodel) — the base of the Postgres models, filter and update contracts with lookups, keyset pagination and the list response
 
 ### Databases
 

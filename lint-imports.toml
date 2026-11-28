@@ -22,8 +22,9 @@ type = "forbidden"
 source_modules = [
     "app.probe_context",
 ]
-# `ddredis` and `ddkafka` are not listed: `KafkaConsumerMaker` with `RedisLock` is allowed in applications,
-# see docs/conventions/IMPORTS.md
+# `ddredis` and `ddkafka` are not listed: `KafkaConsumerMaker` with `RedisLock` is allowed in applications.
+# `ddsqlmodel` is not listed: applications take `FilterParams` and return `PaginatedResponse`.
+# See docs/conventions/IMPORTS.md
 forbidden_modules = [
     "fastapi",
     "dramatiq",

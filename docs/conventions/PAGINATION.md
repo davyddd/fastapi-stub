@@ -1,6 +1,6 @@
 ## Pagination
 
-HTTP contract for list endpoints. The model's query capabilities live in its
+HTTP contract for list endpoints, from [ddsqlmodel](https://github.com/davyddd/ddsqlmodel) (`ddsqlmodel.pagination`). The model's query capabilities live in its
 `FilterParams` in the repository module ([FILTERING.md](./FILTERING.md)); the route wraps
 that contract into a `QueryParams` — `filter[...]` aliases, `page`/`limit`, `search`,
 `ordering` — and immediately projects it back via `params.filter_params`. `QueryParams`
@@ -11,9 +11,9 @@ never leaves the route: applications and repositories are typed with the model's
 
 | Component | Path | Purpose |
 |---|---|---|
-| `QueryParams` | `share.pagination.query_params` | HTTP query contract of a list endpoint, built from a `FilterParams` |
-| `PaginatedResponse` | `share.pagination.response` | The single list response with the unified `Pagination` meta |
-| `Pagination` | `share.pagination.response` | One shape for both styles: `page`/`limit` always, `count` optional, `next_cursor`/`prev_cursor` on keyset lists |
+| `QueryParams` | `ddsqlmodel.pagination.query_params` | HTTP query contract of a list endpoint, built from a `FilterParams` |
+| `PaginatedResponse` | `ddsqlmodel.pagination.response` | The single list response with the unified `Pagination` meta |
+| `Pagination` | `ddsqlmodel.pagination.response` | One shape for both styles: `page`/`limit` always, `count` optional, `next_cursor`/`prev_cursor` on keyset lists |
 
 ### Usage
 
@@ -24,7 +24,8 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query
 
-from share.pagination import PaginatedResponse, QueryParams
+from ddsqlmodel.pagination.query_params import QueryParams
+from ddsqlmodel.pagination.response import PaginatedResponse
 
 from app.campaign_context.infrastructure.repositories.campaign import CampaignFilterParams
 
@@ -69,7 +70,7 @@ Applications receive the `FilterParams` directly (proper typing, no HTTP artifac
 the response meta is derived from the same contract via `Pagination.from_params`:
 
 ```python
-from share.pagination import PaginatedResponse, Pagination
+from ddsqlmodel.pagination.response import PaginatedResponse, Pagination
 
 from app.campaign_context.infrastructure.repositories.campaign import CampaignFilterParams
 
