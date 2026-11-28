@@ -26,6 +26,7 @@ Service commands are defined in `src/manage.py` (runserver, runworker, runschedu
 - **Dramatiq tasks**: task name = `<application>_<method>_task`, periodic = `<application>_<method>_periodic_task`. Always read `docs/conventions/BACKGROUND_WORKER.md` before creating tasks
 - **UTC datetime**: use `utc_now()` from `ddutils.datetime_helpers` instead of `datetime.now(tz=timezone.utc)`
 - **String formatting**: use f-strings (`f'value={x!r}'`) instead of `%`-formatting (`'value=%r', x`) — including in `logger.*` calls
+- **Tests**: `tests/` at the root of the package, mirroring its layout; explicit builders over pytest fixtures; bottom-up, the layer above mocks the layer below (`dddesign.unittest.magic_mock.MagicMock(spec=...)`: reads are return values, writes and sends are asserted). Always read `docs/conventions/TESTING.md` before writing tests
 
 ## Documentation
 
@@ -61,3 +62,4 @@ Service commands are defined in `src/manage.py` (runserver, runworker, runschedu
 - `docs/conventions/FILTERING.md`
 - `docs/conventions/LOGGING.md`
 - `docs/conventions/FEATURE_FLAGS.md`
+- `docs/conventions/TESTING.md`

@@ -1,0 +1,25 @@
+[pytest]
+# Tests live in `tests/` at the root of each context, mirroring its layout (see docs/conventions/TESTING.md).
+testpaths = ["src"]
+pythonpath = ["src"]
+# Only `test_*.py`: the default also takes `*_test.py`, which catches modules like `ab_test.py`.
+python_files = ["test_*.py"]
+# `-p`: the test entrypoint, loaded as a plugin before collection starts. Its directory is kept out of collection:
+# pytest would otherwise pick the file up a second time as a directory conftest, where `pytest_plugins` is not allowed.
+addopts = ["-q", "--disable-warnings", "-p", "config.entrypoints.pytest.conftest"]
+norecursedirs = [".*", "__pycache__", "config/entrypoints/pytest"]
+# Not ours: fakeredis builds its clients with an argument redis-py has deprecated (one warning per client).
+filterwarnings = [
+    "ignore:Call to '__init__' function with deprecated usage of input argument/s 'retry_on_timeout':DeprecationWarning",
+]
+# Every `async def test_*` runs on an event loop without a marker. One loop per test, for fixtures too:
+# nothing started on one test's loop is alive on the next.
+asyncio_mode = "auto"
+asyncio_default_test_loop_scope = "function"
+asyncio_default_fixture_loop_scope = "function"
+
+# Coverage reads this file too, but only when told so: `pytest --cov --cov-config=pytest.toml` from the
+# repository root. The table keeps the `tool.coverage` prefix coverage expects in TOML.
+[tool.coverage.run]
+source = ["src"]
+omit = ["*/tests/*", "src/alembic/*", "src/config/*", "src/manage.py", "*/__init__.py"]

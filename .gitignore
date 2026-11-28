@@ -18,3 +18,7 @@
 
 docker-compose.override.yaml
 BACKLOG.md
+
+.coverage
+coverage.xml
+junit.xml

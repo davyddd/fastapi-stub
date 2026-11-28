@@ -36,18 +36,29 @@ class CheckoutApp(Application):
             ...
 ```
 
+A flag is a setting, not a part of the system the reader depends on: a service may read one, the rule that a
+service has no dependencies on applications, repositories and adapters is about the system's own components, and
+`feature_flags` is not one of them. In tests its storage is a dict, swapped in by the test entrypoint and emptied
+after every test; a test sets a flag the way an admin panel writes one, through `feature_flags.storage` (see
+Writing below and [TESTING.md](TESTING.md)).
+
 ### Payload
 
 `get_payload(name)` is the payload as stored, `{}` for a missing flag. Its shape is the application's business:
 parse it with a model where it is used, after the switch, and do not mutate the mapping, it is the cached object.
 
+The model is a value object in `domains/value_objects/` of the context that reads the flag, named
+`<Flag>FlagPayload` (`EmailProviderBlockFlagPayload` for `email_provider_block`), and its docstring opens with
+what it is: *the payload of the `<flag>` feature flag, parsed*. It looks like a domain rule and is not one: nobody
+in the domain builds it, it is a setting written in the admin panel and read at one point of the flow.
+
 ```python
-class EmailProviderBlockRules(ValueObject):
+class EmailProviderBlockFlagPayload(ValueObject):
     globally_blocked: frozenset[MailProvider] = frozenset()
 
 
 if await feature_flags.is_enabled('email_provider_block'):
-    rules = EmailProviderBlockRules.model_validate(await feature_flags.get_payload('email_provider_block'))
+    rules = EmailProviderBlockFlagPayload.model_validate(await feature_flags.get_payload('email_provider_block'))
 ```
 
 ### Writing

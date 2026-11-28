@@ -10,6 +10,7 @@
   - [Fabric](#fabric)
   - [Dependency Management](#dependency-management)
   - [Code Analysis](#code-analysis)
+  - [Tests](#tests)
   - [Debugging](#debugging)
 - [Application](#application)
   - [Architecture](#architecture)
@@ -178,6 +179,26 @@ The commands above only check; `fab linters` runs `ruff check --fix` and `ruff f
 (`**/alembic/**`), a bare directory name matches nothing. A function that has to stay complex is marked with
 `# complexipy: ignore` on its `def` line, or on the decorator line when it is decorated.
 
+### Tests
+
+Unit tests run with pytest inside the container; `fab tests` runs the whole suite. Tests live in `tests/` at the root
+of each package, mirroring its layout, and are configured by `pytest.toml` (next to the other tool configs). The
+test process is an entrypoint of its own, `config/entrypoints/pytest/conftest.py`: it loads `src/config/init_dot_env`
+so the suite never depends on a local `.env`, and puts nothing live behind the code under test.
+
+```shell
+# the whole suite
+pytest
+
+# one context, one layer
+pytest app/probe_context/tests/applications
+
+# with coverage (from the repository root)
+pytest --cov --cov-config=pytest.toml
+```
+
+How to lay out and write tests: [Testing](docs/conventions/TESTING.md).
+
 ### Debugging
 
 * `ipdb` — use the `breakpoint()` builtin call
@@ -221,11 +242,12 @@ Application:
 - `httpx` — HTTP client for external services
 - `typer` — django-like `./manage.py` CLI
 - `sentry-sdk` — performance tracing and error reporting
+- `pytest`, `pytest-asyncio`, `pytest-cov`, `fakeredis` — the test suite, with Redis in memory (dev dependencies)
 - [dddesign](https://github.com/davyddd/dddesign) — DDD building blocks
-- [ddutils](https://github.com/davyddd/ddutils) — shared utilities: `ScopedRegistry` and connection factories behind every database client, feature flags, convertors, annotation and class helpers
+- [ddutils](https://github.com/davyddd/ddutils) — shared utilities: `ScopedRegistry` and connection factories behind every database client, feature flags with an in-memory storage for tests, convertors, annotation and class helpers
 - [ddsql](https://github.com/davyddd/ddsql) — raw SQL queries from templates with Postgres and ClickHouse adapters, `using(alias)` to pick the database
 - [ddredis](https://github.com/davyddd/ddredis) — Redis cache, distributed lock and a feature flag storage
-- [ddkafka](https://github.com/davyddd/ddkafka) — Kafka producer, batch consumer and lock-guarded consumer maker, `KafkaDsn` settings field
+- [ddkafka](https://github.com/davyddd/ddkafka) — Kafka producer, batch consumer and lock-guarded consumer maker, `KafkaDsn` settings field, an in-memory producer for tests
 - [ddaerospike](https://github.com/davyddd/ddaerospike) — Aerospike typed records, model-bound filters, a manager per set and the feature flag storage in use
 
 ### Databases
