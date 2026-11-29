@@ -28,7 +28,7 @@ dependencies = [
     "ddredis==0.3.1",
     "ddkafka==0.1.4",
     "ddaerospike==0.0.4",
-    "ddsqlmodel==0.0.1",
+    "ddsqlmodel==0.0.2",
     "ddfastapi==0.0.1",
     "dddramatiq==0.0.2",
     "aerospike-native==1.0.0",

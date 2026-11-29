@@ -528,7 +528,7 @@ wheels = [
 
 [[package]]
 name = "ddsqlmodel"
-version = "0.0.1"
+version = "0.0.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "ddutils" },
@@ -536,9 +536,9 @@ dependencies = [
     { name = "sqlalchemy", extra = ["asyncio"] },
     { name = "sqlmodel" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/fa/6f/7fd997626d074a710e517596f122b4ab627010cb4b59f6e813f065cd9d16/ddsqlmodel-0.0.1.tar.gz", hash = "sha256:d2cd1e0bf0bbe02718acb320b8b4a3050da2d089f7e62025469a78fe55c9862b", size = 20988, upload-time = "2026-11-28T15:55:19.657Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/c3/80/a95c4fc7dabc8ebf0b3b82fcdc98d04cde0e64a864dabd36201144054998/ddsqlmodel-0.0.2.tar.gz", hash = "sha256:ac71b64049e75d6c55101a945df1ff86cc710b3a7f3938c0bad56ea3c5a36f73", size = 21477, upload-time = "2026-11-29T15:59:19.459Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/5e/59/3d63620718b002f2bedbaf535588e2459834729d3ab85005bd7aef2c339a/ddsqlmodel-0.0.1-py3-none-any.whl", hash = "sha256:a9fe09dba8864d00ac16e443318d0c412a04719196d57191ebae2986c31ea7b1", size = 26502, upload-time = "2026-11-28T15:55:18.695Z" },
+    { url = "https://files.pythonhosted.org/packages/10/62/ac43fb9a526b04ac7338f721df4e04186b9c2ebec925fca8ecb8160925d1/ddsqlmodel-0.0.2-py3-none-any.whl", hash = "sha256:08ba55e512db60ea4012a3bf5cfa8f94bd22657c73db147cb60721a256fac9c1", size = 27023, upload-time = "2026-11-29T15:59:17.959Z" },
 ]
 
 [[package]]
@@ -1233,7 +1233,7 @@ requires-dist = [
     { name = "ddkafka", specifier = "==0.1.4" },
     { name = "ddredis", specifier = "==0.3.1" },
     { name = "ddsql", specifier = "==0.4.2" },
-    { name = "ddsqlmodel", specifier = "==0.0.1" },
+    { name = "ddsqlmodel", specifier = "==0.0.2" },
     { name = "ddutils", specifier = "==0.4.3" },
     { name = "dramatiq", extras = ["redis", "watch", "prometheus"], specifier = "==2.0.1" },
     { name = "fastapi", specifier = "==0.147.0" },
