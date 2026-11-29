@@ -1,8 +1,6 @@
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import text
-
 from ddsql.adapter import Adapter, AdapterDescriptor
 from ddsql.serializers.clickhouse import ClickhouseSerializer
 from ddsql.serializers.postgres import PostgresSerializer
@@ -22,7 +20,10 @@ class PostgresAdapter(Adapter):
     async def _execute(self) -> list[dict[str, Any]]:
         async with postgres_session_factory(alias=self.alias) as postgres_session:
             query = await self.get_query()
-            result = await postgres_session.execute(text(query))
+            # The query is complete SQL and goes to the driver as it is: `text(query)` would read a `:name` inside
+            # a string literal as a bind parameter, and the driver a `%` as a placeholder of its own
+            connection = await postgres_session.connection()
+            result = await connection.exec_driver_sql(query, execution_options={'no_parameters': True})
             return [dict(zip(result.keys(), row, strict=False)) for row in result.fetchall()]
 
 

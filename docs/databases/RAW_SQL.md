@@ -7,7 +7,9 @@ connection factories. See usage examples in [POSTGRES.md](./POSTGRES.md) and [CL
 ### Serialization
 
 Use `serialize_value(...)` in templates. Strings are escaped per dialect, so quotes, backslashes and control
-characters cannot break the query; a NUL character raises for Postgres.
+characters cannot break the query; a NUL character raises for Postgres. A bare `{{ value }}` goes into the query
+without escaping: it is for a column name or a piece of SQL the code itself defines (a constant, a name picked
+from a fixed mapping), never for a value that comes from outside, numbers included.
 
 **Type conversions:**
 
